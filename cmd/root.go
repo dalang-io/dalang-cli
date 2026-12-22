@@ -71,7 +71,7 @@ func printUsage(format string, args ...interface{}) {
 var knownCommands = []string{
 	"auth", "credit", "service", "app", "container", "volume", "hosting", "shell", "exec", "console",
 	"start", "stop", "delete", "domain", "price", "update",
-	"scp", "tunnel", "version", "help",
+	"scp", "tunnel", "mcp", "version", "help",
 }
 
 // suggestCommand returns the closest known command to the given input, or "" if
@@ -240,6 +240,8 @@ func Execute() error {
 		return cmdScp(cmdArgs)
 	case "tunnel":
 		return cmdTunnel(cmdArgs)
+	case "mcp":
+		return cmdMCP(cmdArgs)
 	default:
 		if s := suggestCommand(command); s != "" {
 			return fmt.Errorf("unknown command %q. Did you mean %q? (run 'dalang help')", command, s)
@@ -316,6 +318,9 @@ func printHelp() {
 	fmt.Println()
 	fmt.Printf("  %sTunnels%s\n", colorBold, colorReset)
 	fmt.Println("    " + colorCyan + "tunnel --url <addr>" + colorReset + "        Expose a local HTTP server on a public URL")
+	fmt.Println()
+	fmt.Printf("  %sAI Integration%s\n", colorBold, colorReset)
+	fmt.Println("    " + colorCyan + "mcp" + colorReset + "                       Run MCP server over stdio (VPS and tunnel tools)")
 	fmt.Println()
 	fmt.Printf("  %sPricing%s\n", colorBold, colorReset)
 	fmt.Println("    " + colorCyan + "price" + colorReset + "                      Show VPS pricing table")
@@ -423,6 +428,8 @@ func cmdHelpFor(command string) error {
 		printScpHelp()
 	case "tunnel":
 		printTunnelHelp()
+	case "mcp":
+		printMCPHelp()
 	default:
 		return fmt.Errorf("no help for unknown command: %s", command)
 	}

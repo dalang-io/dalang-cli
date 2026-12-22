@@ -71,7 +71,7 @@ func vmAction(name, action string) error {
 	printInfo("%sing %s...", strings.ToUpper(action[:1])+action[1:], displayName)
 
 	resp, err := client.Post("/vps/action", map[string]interface{}{
-		"id":     vpsID,
+		"vps_id": vpsID,
 		"action": action,
 	})
 

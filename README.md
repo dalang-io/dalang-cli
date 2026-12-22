@@ -266,6 +266,45 @@ del %USERPROFILE%\bin\dalang.exe
 rmdir /s %USERPROFILE%\.dalang
 ```
 
+## MCP server (for AI agents)
+
+`dalang mcp` runs a stdio MCP server so an AI agent (Hermes, Claude, Cursor,
+etc.) can control your Dalang resources with your existing CLI login:
+
+```bash
+dalang auth          # once; stores ~/.dalang/credentials
+```
+
+MCP client configuration:
+
+```json
+{
+  "mcpServers": {
+    "dalang": {
+      "command": "dalang",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Tools exposed in one connection:
+
+- **Quick tunnel**: `tunnel_start` (runs the tunnel client in-process until
+  stopped), `tunnel_list`, `tunnel_stop`. Uses the same anonymous/logged-in
+  limits and reclaim tokens as `dalang tunnel`.
+- **VPS**: `vps_list`, `vps_get`, `vps_usage`, `vps_action`
+  (start/stop/restart/retry), `vps_rename`, `vps_snapshots_list`,
+  `vps_snapshot_create`, `vps_snapshot_delete`, `vps_exec`, `vps_file_list`,
+  `vps_backup_list`, `vps_backup_start`. Paid/destructive operations
+  (`order/delete/recreate/upgrade`) are intentionally not exposed.
+- **T4 object storage**: proxied from `https://t4.dalang.io/mcp` using the same
+  Dalang access token (override with `T4_MCP_URL`): buckets, objects,
+  presigned URLs and unsigned share links.
+
+The access token is refreshed through the normal CLI auth path. Nothing is
+written to stdout except MCP JSON-RPC; diagnostics go to stderr.
+
 ## Configuration
 
 Credentials are stored in:
