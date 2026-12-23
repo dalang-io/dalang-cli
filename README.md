@@ -269,7 +269,8 @@ rmdir /s %USERPROFILE%\.dalang
 ## MCP server (for AI agents)
 
 `dalang mcp` runs a stdio MCP server so an AI agent (Hermes, Claude, Cursor,
-etc.) can control your Dalang resources with your existing CLI login:
+etc.) can control your Dalang resources with your existing CLI login. Release
+`v1.23.1` is built with Go 1.27.5 (CI `govulncheck` green):
 
 ```bash
 dalang auth          # once; stores ~/.dalang/credentials
