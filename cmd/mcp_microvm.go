@@ -18,7 +18,7 @@ func (s *mcpServer) microvmTools() []mcpTool {
 	return []mcpTool{
 		{
 			Name:        "microvm_catalog",
-			Description: "Read the Dalang MicroVM BloodOS plan, hourly NET price, capacity, wallet balance and 50000 IDR top-up threshold.",
+			Description: "Read the Dalang MicroVM BloodOS plan, hourly NET price, capacity, wallet balance and top-up rule (zero balance needs a 50000 IDR invoice).",
 			InputSchema: mcpObjectSchema(map[string]any{}),
 			Handler:     s.toolMicroVMCatalog,
 		},
@@ -46,7 +46,7 @@ func (s *mcpServer) microvmTools() []mcpTool {
 		},
 		{
 			Name:        "microvm_order",
-			Description: "Order a MicroVM BloodOS (NET 1000 IDR/hour, per-second, 60s minimum). Requires confirm=true and owner approval. Optional ssh_public_key (1-4 OpenSSH lines) for root SSH. Below 50000 IDR wallet balance the result is awaiting_topup with a 50000 IDR invoice_url; provisioning starts automatically after payment.",
+			Description: "Order a MicroVM BloodOS (NET 1000 IDR/hour, per-second, 60s minimum). Requires confirm=true and owner approval. Optional ssh_public_key (1-4 OpenSSH lines) for root SSH. Any positive wallet balance orders directly; a zero balance returns awaiting_topup with a 50000 IDR invoice_url and provisioning starts automatically after payment.",
 			InputSchema: mcpObjectSchema(map[string]any{
 				"name":            mcpStringProp("Optional display name (max 100 chars)"),
 				"ssh_public_key":  mcpStringProp("Optional OpenSSH public key line(s), one per line (max 4) for root SSH"),
@@ -60,7 +60,7 @@ func (s *mcpServer) microvmTools() []mcpTool {
 		},
 		{
 			Name:        "microvm_action",
-			Description: "Manage a MicroVM: action start|stop|restart|delete|rename|set_ssh_key. Requires confirm=true and owner approval. rename needs name; set_ssh_key takes ssh_public_key (empty clears the key) and force-restarts a running VM. start needs wallet >= 50000 IDR; stop/delete settle metered billing.",
+			Description: "Manage a MicroVM: action start|stop|restart|delete|rename|set_ssh_key. Requires confirm=true and owner approval. rename needs name; set_ssh_key takes ssh_public_key (empty clears the key) and force-restarts a running VM. start needs a positive wallet balance (> 0 IDR); stop/delete settle metered billing.",
 			InputSchema: mcpObjectSchema(map[string]any{
 				"id":              mcpStringProp("MicroVM id (mvm-...)"),
 				"action":          map[string]any{"type": "string", "enum": []string{"start", "stop", "restart", "delete", "rename", "set_ssh_key"}, "description": "Action to perform"},

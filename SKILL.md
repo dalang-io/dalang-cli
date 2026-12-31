@@ -652,7 +652,7 @@ dalang exec MyVM "uptime"
 
 MicroVMs are tiny fixed-plan Linux-compatible VMs (0.5 vCPU, 512 MiB RAM, 1 GiB storage,
 sku `bloodos_microvm`, NET 1,000 IDR/hour metered per second, 60 s minimum, plus PPN 11%).
-Ordering/starting requires a wallet balance of at least 50,000 IDR; below that the API
+Ordering/starting requires any positive wallet balance (at least Rp1); a zero balance
 returns an `awaiting_topup` order with a 50,000 IDR Xendit invoice and provisions
 automatically once paid. Prices and quotas always come from `dalang microvm catalog` —
 never calculate them yourself.

@@ -401,7 +401,7 @@ func microVMOrder(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := requireConfirmation("Order a MicroVM BloodOS? Billing is NET 1000 IDR/hour per second (60s minimum), plus PPN; the API requires at least 50000 IDR wallet balance or returns a 50000 IDR top-up invoice."); err != nil {
+	if err := requireConfirmation("Order a MicroVM BloodOS? Billing is NET 1000 IDR/hour per second (60s minimum), plus PPN; any positive wallet balance can order, while a zero balance returns a 50000 IDR top-up invoice."); err != nil {
 		return err
 	}
 	client, err := microVMClient()
@@ -467,7 +467,7 @@ func microVMActionSimple(args []string, action string) error {
 		}
 	}
 	if action == "start" {
-		if err := requireConfirmation(fmt.Sprintf("Start MicroVM %s? Billing resumes at NET 1000 IDR/hour; wallet must hold at least 50000 IDR.", microVMName(mv))); err != nil {
+		if err := requireConfirmation(fmt.Sprintf("Start MicroVM %s? Billing resumes at NET 1000 IDR/hour; wallet must hold a positive balance (> Rp0).", microVMName(mv))); err != nil {
 			return err
 		}
 	}
@@ -711,8 +711,9 @@ func printMicroVMHelp() {
     catalog                   Show plan, price, capacity and wallet state
 
 %sNOTES:%s
-    - Ordering and start need wallet >= 50000 IDR; below that the API returns
-      a 50000 IDR top-up invoice URL and provisions automatically after payment.
+    - Ordering and start need any positive wallet balance (at least Rp1); a zero
+      balance returns a 50000 IDR top-up invoice URL and provisions automatically
+      after payment.
     - Public web access is shared IPv4 via https://<ipv4_web_hostname>/; IPv6 is
       one /128 per VM when ipv6_ready=true. Never promise arbitrary IPv4 ports.
     - SSH connects to ssh_host:ssh_port (usually ssh.microvm.dalang.io:22000+).
