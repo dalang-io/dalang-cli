@@ -18,7 +18,7 @@ func (s *mcpServer) microvmTools() []mcpTool {
 	return []mcpTool{
 		{
 			Name:        "microvm_catalog",
-			Description: "Read the Dalang MicroVM BloodOS plan, hourly NET price, capacity, wallet balance and top-up rule (zero balance needs a 50000 IDR invoice).",
+			Description: "Read the Dalang MicroVM plan, OS options (bleedos or wayangos), hourly NET price, capacity, wallet balance and top-up rule (zero balance needs a 50000 IDR invoice).",
 			InputSchema: mcpObjectSchema(map[string]any{}),
 			Handler:     s.toolMicroVMCatalog,
 		},
@@ -46,9 +46,10 @@ func (s *mcpServer) microvmTools() []mcpTool {
 		},
 		{
 			Name:        "microvm_order",
-			Description: "Order a MicroVM BloodOS (NET 1000 IDR/hour, per-second, 60s minimum). Requires confirm=true and owner approval. Optional ssh_public_key (1-4 OpenSSH lines) for root SSH. Any positive wallet balance orders directly; a zero balance returns awaiting_topup with a 50000 IDR invoice_url and provisioning starts automatically after payment.",
+			Description: "Order a MicroVM (NET 1000 IDR/hour, per-second, 60s minimum), choosing os=bleedos (default, BloodyKernel) or os=wayangos (WayangOS 1.0.33 Linux, direct IPv6 supported). Requires confirm=true and owner approval. Optional ssh_public_key (1-4 OpenSSH lines) for root SSH. Any positive wallet balance orders directly; a zero balance returns awaiting_topup with a 50000 IDR invoice_url and provisioning starts automatically after payment.",
 			InputSchema: mcpObjectSchema(map[string]any{
 				"name":            mcpStringProp("Optional display name (max 100 chars)"),
+				"os":              map[string]any{"type": "string", "enum": []string{"bleedos", "wayangos"}, "description": "Guest OS: bleedos (default, BloodyKernel) or wayangos (WayangOS Linux with direct IPv6)"},
 				"ssh_public_key":  mcpStringProp("Optional OpenSSH public key line(s), one per line (max 4) for root SSH"),
 				"idempotency_key": mcpStringProp("Optional idempotency key so retries do not double-order"),
 				"confirm": map[string]any{
@@ -206,6 +207,15 @@ func (s *mcpServer) toolMicroVMOrder(args map[string]any) (any, error) {
 		return nil, err
 	} else if ok && strings.TrimSpace(name) != "" {
 		req["name"] = strings.TrimSpace(name)
+	}
+	if osName, ok, err := microVMArgString(args, "os"); err != nil {
+		return nil, err
+	} else if ok && strings.TrimSpace(osName) != "" {
+		n, nerr := normalizeMicroVMOS(osName)
+		if nerr != nil {
+			return nil, nerr
+		}
+		req["os"] = n
 	}
 	if key, ok, err := microVMArgString(args, "ssh_public_key"); err != nil {
 		return nil, err

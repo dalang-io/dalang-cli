@@ -25,6 +25,8 @@ type microVMInfo struct {
 	Name              string  `json:"name"`
 	DisplayName       string  `json:"display_name"`
 	Status            string  `json:"status"`
+	OS                string  `json:"os"`
+	OSName            string  `json:"os_name"`
 	VCPU              float64 `json:"vcpu"`
 	RamMB             int     `json:"ram_mb"`
 	StorageGB         int     `json:"storage_gb"`
@@ -295,11 +297,12 @@ func microVMCatalog() error {
 	}
 	var out struct {
 		Data struct {
-			Plan          map[string]any `json:"plan"`
-			Capacity      map[string]any `json:"capacity"`
-			Wallet        map[string]any `json:"wallet"`
-			Topup         map[string]any `json:"topup"`
-			OrdersEnabled *bool          `json:"orders_enabled"`
+			Plan          map[string]any   `json:"plan"`
+			OSOptions     []map[string]any `json:"os_options"`
+			Capacity      map[string]any   `json:"capacity"`
+			Wallet        map[string]any   `json:"wallet"`
+			Topup         map[string]any   `json:"topup"`
+			OrdersEnabled *bool            `json:"orders_enabled"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(body, &out); err != nil {
@@ -307,7 +310,20 @@ func microVMCatalog() error {
 	}
 	fmt.Printf("Plan: %v\n", out.Data.Plan["name"])
 	fmt.Printf("SKU: %v · %v vCPU · %v MB RAM · %v GB disk\n", out.Data.Plan["sku"], out.Data.Plan["vcpu"], out.Data.Plan["ram_mb"], out.Data.Plan["storage_gb"])
-	fmt.Printf("Price: NET %v IDR/hour (per-second metering, 60s minimum) + PPN 11%%\n", out.Data.Plan["rate_net_idr_per_hour"])
+	price := out.Data.Plan["rate_net_idr_per_hour"]
+	if price == nil {
+		price = out.Data.Plan["price_net_idr_per_hour"]
+	}
+	fmt.Printf("Price: NET %v IDR/hour (per-second metering, 60s minimum) + PPN 11%%\n", price)
+	if len(out.Data.OSOptions) > 0 {
+		for _, o := range out.Data.OSOptions {
+			def := ""
+			if b, ok := o["default"].(bool); ok && b {
+				def = " (default)"
+			}
+			fmt.Printf("OS: %v — %v%v · ipv6_ready=%v\n", o["id"], o["name"], def, o["ipv6_ready"])
+		}
+	}
 	fmt.Printf("Capacity: %v available of %v\n", out.Data.Capacity["available"], out.Data.Capacity["total"])
 	fmt.Printf("Wallet: balance %v IDR · eligible=%v\n", out.Data.Wallet["balance"], out.Data.Wallet["eligible"])
 	fmt.Printf("Top-up: below %v IDR requires a %v IDR top-up\n", out.Data.Topup["required_below_idr"], out.Data.Topup["amount_idr"])
@@ -341,6 +357,9 @@ func printMicroVMDetail(mv microVMInfo) {
 	fmt.Printf("ID:        %s\n", mv.ID)
 	fmt.Printf("Name:      %s\n", microVMName(mv))
 	fmt.Printf("Status:    %s\n", mv.Status)
+	if mv.OS != "" {
+		fmt.Printf("OS:        %s (%s)\n", mv.OSName, mv.OS)
+	}
 	fmt.Printf("Spec:      %g vCPU · %d MB RAM · %d GB disk\n", mv.VCPU, mv.RamMB, mv.StorageGB)
 	fmt.Printf("IPv6:      %s (ready=%v)\n", orDash(mv.IPv6), mv.IPv6Ready)
 	fmt.Printf("Web URL:   %s\n", orDash(mv.IPv4WebURL))
@@ -386,22 +405,41 @@ func readSSHKeyArg(keyFile, keyInline string) (string, error) {
 	return strings.TrimSpace(string(data)), nil
 }
 
+func normalizeMicroVMOS(v string) (string, error) {
+	v = strings.ToLower(strings.TrimSpace(v))
+	if v == "" {
+		return "bleedos", nil
+	}
+	switch v {
+	case "bleedos", "bleed-os", "bloodos", "bloody":
+		return "bleedos", nil
+	case "wayangos", "wayang-os", "wayang":
+		return "wayangos", nil
+	}
+	return "", fmt.Errorf("unsupported --os %q (supported: bleedos, wayangos)", v)
+}
+
 func microVMOrder(args []string) error {
-	var name, keyFile, keyInline, idem string
+	var name, osName, keyFile, keyInline, idem string
 	fs := newFlags("microvm order")
 	fs.StringVar(&name, "name", "", "")
+	fs.StringVar(&osName, "os", "bleedos", "guest OS: bleedos (default) or wayangos")
 	fs.StringVar(&keyFile, "ssh-key-file", "", "")
 	fs.StringVar(&keyInline, "ssh-key", "", "")
 	fs.StringVar(&idem, "idempotency-key", "", "")
 	pos, err := parseInterspersed(fs, args)
 	if err != nil || len(pos) > 0 {
-		return errors.New("usage: dalang microvm order [--name NAME] [--ssh-key-file PATH|--ssh-key KEY] [--idempotency-key KEY] [--yes]")
+		return errors.New("usage: dalang microvm order [--name NAME] [--os bleedos|wayangos] [--ssh-key-file PATH|--ssh-key KEY] [--idempotency-key KEY] [--yes]")
+	}
+	osName, err := normalizeMicroVMOS(osName)
+	if err != nil {
+		return err
 	}
 	sshKey, err := readSSHKeyArg(keyFile, keyInline)
 	if err != nil {
 		return err
 	}
-	if err := requireConfirmation("Order a MicroVM BloodOS? Billing is NET 1000 IDR/hour per second (60s minimum), plus PPN; any positive wallet balance can order, while a zero balance returns a 50000 IDR top-up invoice."); err != nil {
+	if err := requireConfirmation(fmt.Sprintf("Order a MicroVM (%s)? Billing is NET 1000 IDR/hour per second (60s minimum), plus PPN; any positive wallet balance can order, while a zero balance returns a 50000 IDR top-up invoice.", osName)); err != nil {
 		return err
 	}
 	client, err := microVMClient()
@@ -411,7 +449,7 @@ func microVMOrder(args []string) error {
 	if idem == "" {
 		idem = newMicroVMIdemKey()
 	}
-	req := map[string]any{"idempotency_key": idem}
+	req := map[string]any{"idempotency_key": idem, "os": osName}
 	if strings.TrimSpace(name) != "" {
 		req["name"] = strings.TrimSpace(name)
 	}
@@ -693,10 +731,10 @@ func printMicroVMHelp() {
 
 %sCOMMANDS:%s
     list (ls)                 List your MicroVMs
-    catalog                   Plan, price, capacity, wallet and top-up rule
+    catalog                   Plan, OS options (bleedos/wayangos), price, capacity, wallet and top-up rule
     get <id|name>             Details: status, IPv6, web URL, SSH, key, billing
-    order [--name N] [--ssh-key-file PATH] [--yes]
-                              Order the fixed plan (BloodOS, NET 1000 IDR/hour)
+    order [--name N] [--os bleedos|wayangos] [--ssh-key-file PATH] [--yes]
+                              Order the fixed plan; choose OS (default bleedos)
     start <id|name>           Start a stopped VM
     stop <id|name>            Stop a running VM (settles metered billing)
     restart <id|name>         Restart a running VM
@@ -714,8 +752,10 @@ func printMicroVMHelp() {
     - Ordering and start need any positive wallet balance (at least Rp1); a zero
       balance returns a 50000 IDR top-up invoice URL and provisions automatically
       after payment.
+    - OS choice: bleedos (default, BloodyKernel, IPv4-only guest stack) or
+      wayangos (WayangOS 1.0.33 Linux, direct public IPv6 supported).
     - Public web access is shared IPv4 via https://<ipv4_web_hostname>/; IPv6 is
-      one /128 per VM when ipv6_ready=true. Never promise arbitrary IPv4 ports.
+      one /128 per VM when ipv6_ready=true (WayangOS). Never promise arbitrary IPv4 ports.
     - SSH connects to ssh_host:ssh_port (usually ssh.microvm.dalang.io:22000+).
     - Use --json for machine-readable output; paid/destructive actions need --yes
       when stdin is not a terminal.
