@@ -69,7 +69,7 @@ func printUsage(format string, args ...interface{}) {
 // knownCommands lists the primary command names used for "did you mean"
 // suggestions on an unknown command.
 var knownCommands = []string{
-	"auth", "credit", "service", "app", "container", "volume", "hosting", "shell", "exec", "console",
+	"auth", "credit", "service", "app", "container", "volume", "microvm", "hosting", "shell", "exec", "console",
 	"start", "stop", "delete", "domain", "price", "update",
 	"scp", "tunnel", "mcp", "version", "help",
 }
@@ -212,6 +212,8 @@ func Execute() error {
 		return cmdContainer(cmdArgs)
 	case "volume", "volumes", "storage":
 		return cmdVolume(cmdArgs)
+	case "microvm", "microvms", "mvm":
+		return cmdMicroVM(cmdArgs)
 	case "hosting":
 		return cmdHosting(cmdArgs)
 	case "shell":
@@ -400,6 +402,8 @@ func cmdHelpFor(command string) error {
 		printContainerHelp()
 	case "volume", "volumes", "storage":
 		printVolumeHelp()
+	case "microvm", "microvms", "mvm":
+		printMicroVMHelp()
 	case "hosting":
 		printHostingHelp()
 	case "shell":

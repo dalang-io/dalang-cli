@@ -92,6 +92,7 @@ func newMCPServer(in io.Reader, out, errOut io.Writer) *mcpServer {
 	s.tunnels = newMCPTunnelManager(errOut, tunnel.New)
 	s.t4 = newMCPT4Proxy()
 	s.tools = s.buildTools()
+	s.tools = append(s.tools, s.microvmTools()...)
 	s.index = make(map[string]int, len(s.tools))
 	for i, t := range s.tools {
 		s.index[t.Name] = i
@@ -197,7 +198,7 @@ func (s *mcpServer) handleInitialize(req mcpRequest) {
 			"name":    "dalang",
 			"version": ver,
 		},
-		"instructions": "Tools for managing Dalang VPS instances, quick HTTP tunnels and T4 object storage. Tunnel tools run in-process and stay alive across tool calls until stopped or the server exits. VPS and T4 tools use the existing ~/.dalang login; T4 tools are proxied to the hosted T4 MCP server.",
+		"instructions": "Tools for managing Dalang VPS instances, MicroVM BloodOS instances, quick HTTP tunnels and T4 object storage. Tunnel tools run in-process and stay alive across tool calls until stopped or the server exits. VPS, MicroVM and T4 tools use the existing ~/.dalang login; T4 tools are proxied to the hosted T4 MCP server.",
 	}
 	if len(req.ID) > 0 {
 		s.respond(req.ID, result)

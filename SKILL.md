@@ -8,7 +8,7 @@ _Verified against the CLI source and the api.dalang.io image map on 2026-10-29 (
 
 ## Overview
 
-Dalang CLI is a single-binary command-line interface for managing cloud services on Dalang.io: VPS instances, containers, credits, custom domains, and file transfer. It talks to `api.dalang.io` over HTTPS and authenticates with a bearer token stored in `~/.dalang/`.
+Dalang CLI is a single-binary command-line interface for managing cloud services on Dalang.io: VPS instances, MicroVM BloodOS instances, containers, credits, custom domains, and file transfer. It talks to `api.dalang.io` over HTTPS and authenticates with a bearer token stored in `~/.dalang/`.
 
 ## AI Agent Autonomy & Self-Replication
 
@@ -647,3 +647,38 @@ fi
 
 dalang exec MyVM "uptime"
 ```
+
+## MicroVM BloodOS
+
+MicroVMs are tiny fixed-plan Linux-compatible VMs (0.5 vCPU, 512 MiB RAM, 1 GiB storage,
+sku `bloodos_microvm`, NET 1,000 IDR/hour metered per second, 60 s minimum, plus PPN 11%).
+Ordering/starting requires a wallet balance of at least 50,000 IDR; below that the API
+returns an `awaiting_topup` order with a 50,000 IDR Xendit invoice and provisions
+automatically once paid. Prices and quotas always come from `dalang microvm catalog` —
+never calculate them yourself.
+
+```bash
+dalang microvm catalog                          # plan, price, capacity, wallet
+dalang microvm list --json                      # owned VMs
+dalang microvm get <id|name> --json             # status, IPv6, web URL, ssh_host/ssh_port, key, billing
+dalang microvm order --name web-1 --ssh-key-file ~/.ssh/id_ed25519.pub --yes
+dalang microvm start <id|name> --yes
+dalang microvm stop <id|name> --yes             # settles metered billing
+dalang microvm restart <id|name> --yes
+dalang microvm rename <id|name> new-name
+dalang microvm key <id|name> ~/.ssh/id_ed25519.pub   # set/rotate root SSH key (or --clear)
+dalang microvm ssh <id|name> [--key ~/.ssh/id_ed25519]  # enter the VM (public key only)
+dalang microvm shell <id|name>                  # serial-console terminal via API
+dalang microvm usage <id|name>
+dalang microvm delete <id|name> --yes           # destroy (settles billing, irreversible)
+```
+
+- **SSH**: set a key, then `ssh -p <ssh_port> root@<ssh_host>` (from `microvm get`);
+  public key only, no password.
+- **Web**: HTTP port 80 at `ipv4_web_url` (`https://<vm-host>.microvm.dalang.io`).
+- **IPv6**: one /128 reserved per VM; `ipv6_ready=false` while the alpha kernel has no
+  IPv6 transmit path. Never promise arbitrary IPv4 ports or IPv6 until ready.
+- **MCP**: `dalang mcp` exposes `microvm_catalog`, `microvm_list`, `microvm_get`,
+  `microvm_usage`, `microvm_order` and `microvm_action` (start/stop/restart/delete/
+  rename/set_ssh_key); `microvm_order` and `microvm_action` require `confirm: true`
+  and explicit owner approval first.
