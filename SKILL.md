@@ -688,7 +688,7 @@ dalang microvm delete <id|name> --yes           # destroy (settles billing, irre
 
 `dalang microvm order --os bleedos|wayangos` (default `bleedos`).
 - `bleedos`: BloodyKernel v0.1.1; guest stack IPv4-only, `ipv6_ready=false`.
-- `wayangos`: WayangOS 1.0.33 (Linux 7.2.7, BusyBox, Dropbear); IPv4 and direct
+- `wayangos`: WayangOS 1.0.33 (Linux 7.4.0, BusyBox, Dropbear); IPv4 and direct
   public IPv6, `ipv6_ready=true`.
 `dalang microvm catalog` lists `os_options`; `get`/`list` JSON include `os` and
 `os_name`. MCP `microvm_order` accepts an `os` property with the same two values.
