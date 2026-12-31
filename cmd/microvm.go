@@ -431,7 +431,7 @@ func microVMOrder(args []string) error {
 	if err != nil || len(pos) > 0 {
 		return errors.New("usage: dalang microvm order [--name NAME] [--os bleedos|wayangos] [--ssh-key-file PATH|--ssh-key KEY] [--idempotency-key KEY] [--yes]")
 	}
-	osName, err := normalizeMicroVMOS(osName)
+	osName, err = normalizeMicroVMOS(osName)
 	if err != nil {
 		return err
 	}
