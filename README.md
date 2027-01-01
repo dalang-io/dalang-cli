@@ -269,8 +269,10 @@ rmdir /s %USERPROFILE%\.dalang
 ## MCP server (for AI agents)
 
 `dalang mcp` runs a stdio MCP server so an AI agent (Hermes, Claude, Cursor,
-etc.) can control your Dalang resources with your existing CLI login. Release
-`v1.23.1` is built with Go 1.27.5 (CI `govulncheck` green):
+opencode, openbot, omp, pi, etc.) can control your Dalang resources with your
+existing CLI login. It can also run MicroVM instances (BleedOS, WayangOS,
+KlenikOS) alongside VPS, T4 and quick tunnels. Release `v1.23.1` is built with
+Go 1.27.5 (CI `govulncheck` green):
 
 ```bash
 dalang auth          # once; stores ~/.dalang/credentials
@@ -299,6 +301,11 @@ Tools exposed in one connection:
   `vps_snapshot_create`, `vps_snapshot_delete`, `vps_exec`, `vps_file_list`,
   `vps_backup_list`, `vps_backup_start`. Paid/destructive operations
   (`order/delete/recreate/upgrade`) are intentionally not exposed.
+- **MicroVM**: `microvm_catalog`, `microvm_list`, `microvm_get`,
+  `microvm_usage`, `microvm_order` (os `bleedos` default, `wayangos`, or
+  `klenikos` FreeBSD 15.2) and `microvm_action` (start/stop/restart/delete/
+  rename/set_ssh_key). Order/action require `confirm=true` and explicit owner
+  approval.
 - **T4 object storage**: proxied from `https://t4.dalang.io/mcp` using the same
   Dalang access token (override with `T4_MCP_URL`): buckets, objects,
   presigned URLs and unsigned share links.

@@ -733,9 +733,9 @@ func printMicroVMHelp() {
 
 %sCOMMANDS:%s
     list (ls)                 List your MicroVMs
-    catalog                   Plan, OS options (bleedos/wayangos), price, capacity, wallet and top-up rule
+    catalog                   Plan, OS options (bleedos/wayangos/klenikos), price, capacity, wallet and top-up rule
     get <id|name>             Details: status, IPv6, web URL, SSH, key, billing
-    order [--name N] [--os bleedos|wayangos] [--ssh-key-file PATH] [--yes]
+    order [--name N] [--os bleedos|wayangos|klenikos] [--ssh-key-file PATH] [--yes]
                               Order the fixed plan; choose OS (default bleedos)
     start <id|name>           Start a stopped VM
     stop <id|name>            Stop a running VM (settles metered billing)
