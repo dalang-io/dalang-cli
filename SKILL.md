@@ -651,7 +651,7 @@ dalang exec MyVM "uptime"
 ## MicroVM BloodOS
 
 MicroVMs are tiny fixed-plan Linux-compatible VMs (0.5 vCPU, 512 MiB RAM, 1 GiB storage,
-sku `bloodos_microvm`, NET 1,000 IDR/hour metered per second, 60 s minimum, plus PPN 11%).
+sku `bloodos_microvm`, two tiers: `micro` 0.5 vCPU/512 MiB/1 GiB at NET 1,000 IDR/hour and `pro` 1 vCPU/1 GiB/2 GiB at NET 2,000 IDR/hour, metered per second, 60 s minimum, plus PPN 11%).
 Ordering/starting requires any positive wallet balance (at least Rp1); a zero balance
 returns an `awaiting_topup` order with a 50,000 IDR Xendit invoice and provisions
 automatically once paid. Prices and quotas always come from `dalang microvm catalog` —
@@ -661,7 +661,7 @@ never calculate them yourself.
 dalang microvm catalog                          # plan, price, capacity, wallet
 dalang microvm list --json                      # owned VMs
 dalang microvm get <id|name> --json             # status, IPv6, web URL, ssh_host/ssh_port, key, billing
-dalang microvm order --name web-1 --ssh-key-file ~/.ssh/id_ed25519.pub --yes
+dalang microvm order --name web-1 --tier micro --ssh-key-file ~/.ssh/id_ed25519.pub --yes
 dalang microvm start <id|name> --yes
 dalang microvm stop <id|name> --yes             # settles metered billing
 dalang microvm restart <id|name> --yes
@@ -686,7 +686,7 @@ dalang microvm delete <id|name> --yes           # destroy (settles billing, irre
 
 ## OS choice
 
-`dalang microvm order --os bleedos|wayangos|klenikos|nixos` (default `bleedos`).
+`dalang microvm order --os bleedos|wayangos|klenikos|nixos [--tier micro|pro]` (default `bleedos`, `micro`).
 - `bleedos`: BloodyKernel v0.1.1; guest stack IPv4-only, `ipv6_ready=false`.
 - `wayangos`: WayangOS 1.0.33 (Linux 7.4.0, BusyBox, Dropbear); IPv4 and direct
   public IPv6, `ipv6_ready=true`.
@@ -695,4 +695,4 @@ dalang microvm delete <id|name> --yes           # destroy (settles billing, irre
 - `nixos`: NixOS 25.11 (Linux, systemd, OpenSSH); IPv4 and direct public IPv6,
   `ipv6_ready=true`.
 `dalang microvm catalog` lists `os_options`; `get`/`list` JSON include `os` and
-`os_name`. MCP `microvm_order` accepts an `os` property with the same values.
+`os_name`. MCP `microvm_order` accepts `os` with the same values and `tier` (`micro` default or `pro`).

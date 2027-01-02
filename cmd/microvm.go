@@ -298,6 +298,7 @@ func microVMCatalog() error {
 	var out struct {
 		Data struct {
 			Plan          map[string]any   `json:"plan"`
+			Tiers         []map[string]any `json:"tiers"`
 			OSOptions     []map[string]any `json:"os_options"`
 			Capacity      map[string]any   `json:"capacity"`
 			Wallet        map[string]any   `json:"wallet"`
@@ -315,6 +316,10 @@ func microVMCatalog() error {
 		price = out.Data.Plan["price_net_idr_per_hour"]
 	}
 	fmt.Printf("Price: NET %v IDR/hour (per-second metering, 60s minimum) + PPN 11%%\n", price)
+	for _, t := range out.Data.Tiers {
+		fmt.Printf("Tier %v (%v): %v vCPU · %v MiB RAM · %v GiB disk · NET %v IDR/hour\n",
+			t["id"], t["name"], t["vcpu"], t["ram_mb"], t["storage_gb"], t["price_net_idr_per_hour"])
+	}
 	if len(out.Data.OSOptions) > 0 {
 		for _, o := range out.Data.OSOptions {
 			def := ""
@@ -423,19 +428,45 @@ func normalizeMicroVMOS(v string) (string, error) {
 	return "", fmt.Errorf("unsupported --os %q (supported: bleedos, wayangos, klenikos, nixos)", v)
 }
 
+func normalizeMicroVMTier(v string) (string, error) {
+	v = strings.ToLower(strings.TrimSpace(v))
+	if v == "" {
+		return "micro", nil
+	}
+	switch v {
+	case "micro", "small", "basic", "tier0", "tier-0", "0":
+		return "micro", nil
+	case "pro", "large", "standard", "tier1", "tier-1", "1":
+		return "pro", nil
+	}
+	return "", fmt.Errorf("unsupported --tier %q (supported: micro, pro)", v)
+}
+
+func microVMRateForTier(tier string) int64 {
+	if tier == "pro" {
+		return 2000
+	}
+	return 1000
+}
+
 func microVMOrder(args []string) error {
-	var name, osName, keyFile, keyInline, idem string
+	var name, osName, tierName, keyFile, keyInline, idem string
 	fs := newFlags("microvm order")
 	fs.StringVar(&name, "name", "", "")
 	fs.StringVar(&osName, "os", "bleedos", "guest OS: bleedos (default), wayangos, klenikos, or nixos")
+	fs.StringVar(&tierName, "tier", "micro", "plan tier: micro (0.5 vCPU/512MB/1GB, default) or pro (1 vCPU/1GB/2GB)")
 	fs.StringVar(&keyFile, "ssh-key-file", "", "")
 	fs.StringVar(&keyInline, "ssh-key", "", "")
 	fs.StringVar(&idem, "idempotency-key", "", "")
 	pos, err := parseInterspersed(fs, args)
 	if err != nil || len(pos) > 0 {
-		return errors.New("usage: dalang microvm order [--name NAME] [--os bleedos|wayangos|klenikos|nixos] [--ssh-key-file PATH|--ssh-key KEY] [--idempotency-key KEY] [--yes]")
+		return errors.New("usage: dalang microvm order [--name NAME] [--os bleedos|wayangos|klenikos|nixos] [--tier micro|pro] [--ssh-key-file PATH|--ssh-key KEY] [--idempotency-key KEY] [--yes]")
 	}
 	osName, err = normalizeMicroVMOS(osName)
+	if err != nil {
+		return err
+	}
+	tierName, err = normalizeMicroVMTier(tierName)
 	if err != nil {
 		return err
 	}
@@ -443,7 +474,7 @@ func microVMOrder(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := requireConfirmation(fmt.Sprintf("Order a MicroVM (%s)? Billing is NET 1000 IDR/hour per second (60s minimum), plus PPN; any positive wallet balance can order, while a zero balance returns a 50000 IDR top-up invoice.", osName)); err != nil {
+	if err := requireConfirmation(fmt.Sprintf("Order a MicroVM (%s, tier %s)? Billing is NET %d IDR/hour per second (60s minimum), plus PPN; any positive wallet balance can order, while a zero balance returns a 50000 IDR top-up invoice.", osName, tierName, microVMRateForTier(tierName))); err != nil {
 		return err
 	}
 	client, err := microVMClient()
@@ -453,7 +484,7 @@ func microVMOrder(args []string) error {
 	if idem == "" {
 		idem = newMicroVMIdemKey()
 	}
-	req := map[string]any{"idempotency_key": idem, "os": osName}
+	req := map[string]any{"idempotency_key": idem, "os": osName, "tier": tierName}
 	if strings.TrimSpace(name) != "" {
 		req["name"] = strings.TrimSpace(name)
 	}

@@ -18,7 +18,7 @@ func (s *mcpServer) microvmTools() []mcpTool {
 	return []mcpTool{
 		{
 			Name:        "microvm_catalog",
-			Description: "Read the Dalang MicroVM plan, OS options (bleedos, wayangos, klenikos, or nixos), hourly NET price, capacity, wallet balance and top-up rule (zero balance needs a 50000 IDR invoice).",
+			Description: "Read the Dalang MicroVM tiers (micro: 0.5 vCPU/512 MiB/1 GiB at 1000 IDR/hour; pro: 1 vCPU/1 GiB/2 GiB at 2000 IDR/hour), OS options (bleedos, wayangos, klenikos, or nixos), capacity, wallet balance and top-up rule (zero balance needs a 50000 IDR invoice).",
 			InputSchema: mcpObjectSchema(map[string]any{}),
 			Handler:     s.toolMicroVMCatalog,
 		},
@@ -46,10 +46,11 @@ func (s *mcpServer) microvmTools() []mcpTool {
 		},
 		{
 			Name:        "microvm_order",
-			Description: "Order a MicroVM (NET 1000 IDR/hour, per-second, 60s minimum), choosing os=bleedos (default, BloodyKernel), os=wayangos (WayangOS 1.0.33 Linux), os=klenikos (KlenikOS 15.2 FreeBSD 15.2-RELEASE), or os=nixos (NixOS 25.11 Linux); wayangos, klenikos and nixos support direct IPv6. Requires confirm=true and owner approval. Optional ssh_public_key (1-4 OpenSSH lines) for root SSH. Any positive wallet balance orders directly; a zero balance returns awaiting_topup with a 50000 IDR invoice_url and provisioning starts automatically after payment.",
+			Description: "Order a MicroVM (tier=micro: 0.5 vCPU/512 MiB/1 GiB at NET 1000 IDR/hour; tier=pro: 1 vCPU/1 GiB/2 GiB at NET 2000 IDR/hour; per-second, 60s minimum; default tier=micro), choosing os=bleedos (default, BloodyKernel), os=wayangos (WayangOS 1.0.33 Linux), os=klenikos (KlenikOS 15.2 FreeBSD 15.2-RELEASE), or os=nixos (NixOS 25.11 Linux); wayangos, klenikos and nixos support direct IPv6. Requires confirm=true and owner approval. Optional ssh_public_key (1-4 OpenSSH lines) for root SSH. Any positive wallet balance orders directly; a zero balance returns awaiting_topup with a 50000 IDR invoice_url and provisioning starts automatically after payment.",
 			InputSchema: mcpObjectSchema(map[string]any{
 				"name":            mcpStringProp("Optional display name (max 100 chars)"),
 				"os":              map[string]any{"type": "string", "enum": []string{"bleedos", "wayangos", "klenikos", "nixos"}, "description": "Guest OS: bleedos (default, BloodyKernel), wayangos (WayangOS Linux), klenikos (KlenikOS FreeBSD 15.2), or nixos (NixOS 25.11 Linux); wayangos/klenikos/nixos have direct IPv6"},
+				"tier":            map[string]any{"type": "string", "enum": []string{"micro", "pro"}, "description": "Plan tier: micro (0.5 vCPU, 512 MiB, 1 GiB, 1000 IDR/hour NET; default) or pro (1 vCPU, 1 GiB, 2 GiB, 2000 IDR/hour NET)"},
 				"ssh_public_key":  mcpStringProp("Optional OpenSSH public key line(s), one per line (max 4) for root SSH"),
 				"idempotency_key": mcpStringProp("Optional idempotency key so retries do not double-order"),
 				"confirm": map[string]any{
@@ -216,6 +217,15 @@ func (s *mcpServer) toolMicroVMOrder(args map[string]any) (any, error) {
 			return nil, nerr
 		}
 		req["os"] = n
+	}
+	if tier, ok, err := microVMArgString(args, "tier"); err != nil {
+		return nil, err
+	} else if ok && strings.TrimSpace(tier) != "" {
+		t, terr := normalizeMicroVMTier(tier)
+		if terr != nil {
+			return nil, terr
+		}
+		req["tier"] = t
 	}
 	if key, ok, err := microVMArgString(args, "ssh_public_key"); err != nil {
 		return nil, err
