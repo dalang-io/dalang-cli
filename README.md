@@ -303,7 +303,7 @@ Tools exposed in one connection:
   (`order/delete/recreate/upgrade`) are intentionally not exposed.
 - **MicroVM**: `microvm_catalog`, `microvm_list`, `microvm_get`,
   `microvm_usage`, `microvm_order` (os `bleedos` default, `wayangos`, or
-  `klenikos` FreeBSD 15.2) and `microvm_action` (start/stop/restart/delete/
+  `klenikos` FreeBSD 15.2, or `nixos` NixOS 25.11) and `microvm_action` (start/stop/restart/delete/
   rename/set_ssh_key). Order/action require `confirm=true` and explicit owner
   approval.
 - **T4 object storage**: proxied from `https://t4.dalang.io/mcp` using the same

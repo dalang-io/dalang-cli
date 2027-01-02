@@ -417,21 +417,23 @@ func normalizeMicroVMOS(v string) (string, error) {
 		return "wayangos", nil
 	case "klenikos", "klenik-os", "klenik", "freebsd":
 		return "klenikos", nil
+	case "nixos", "nix-os", "nix":
+		return "nixos", nil
 	}
-	return "", fmt.Errorf("unsupported --os %q (supported: bleedos, wayangos, klenikos)", v)
+	return "", fmt.Errorf("unsupported --os %q (supported: bleedos, wayangos, klenikos, nixos)", v)
 }
 
 func microVMOrder(args []string) error {
 	var name, osName, keyFile, keyInline, idem string
 	fs := newFlags("microvm order")
 	fs.StringVar(&name, "name", "", "")
-	fs.StringVar(&osName, "os", "bleedos", "guest OS: bleedos (default), wayangos, or klenikos")
+	fs.StringVar(&osName, "os", "bleedos", "guest OS: bleedos (default), wayangos, klenikos, or nixos")
 	fs.StringVar(&keyFile, "ssh-key-file", "", "")
 	fs.StringVar(&keyInline, "ssh-key", "", "")
 	fs.StringVar(&idem, "idempotency-key", "", "")
 	pos, err := parseInterspersed(fs, args)
 	if err != nil || len(pos) > 0 {
-		return errors.New("usage: dalang microvm order [--name NAME] [--os bleedos|wayangos|klenikos] [--ssh-key-file PATH|--ssh-key KEY] [--idempotency-key KEY] [--yes]")
+		return errors.New("usage: dalang microvm order [--name NAME] [--os bleedos|wayangos|klenikos|nixos] [--ssh-key-file PATH|--ssh-key KEY] [--idempotency-key KEY] [--yes]")
 	}
 	osName, err = normalizeMicroVMOS(osName)
 	if err != nil {
@@ -733,9 +735,9 @@ func printMicroVMHelp() {
 
 %sCOMMANDS:%s
     list (ls)                 List your MicroVMs
-    catalog                   Plan, OS options (bleedos/wayangos/klenikos), price, capacity, wallet and top-up rule
+    catalog                   Plan, OS options (bleedos/wayangos/klenikos/nixos), price, capacity, wallet and top-up rule
     get <id|name>             Details: status, IPv6, web URL, SSH, key, billing
-    order [--name N] [--os bleedos|wayangos|klenikos] [--ssh-key-file PATH] [--yes]
+    order [--name N] [--os bleedos|wayangos|klenikos|nixos] [--ssh-key-file PATH] [--yes]
                               Order the fixed plan; choose OS (default bleedos)
     start <id|name>           Start a stopped VM
     stop <id|name>            Stop a running VM (settles metered billing)
@@ -755,8 +757,8 @@ func printMicroVMHelp() {
       balance returns a 50000 IDR top-up invoice URL and provisions automatically
       after payment.
     - OS choice: bleedos (default, BloodyKernel, IPv4-only guest stack),
-      wayangos (WayangOS 1.0.33 Linux), or klenikos (KlenikOS 15.2 FreeBSD).
-      wayangos and klenikos support direct public IPv6.
+      wayangos (WayangOS 1.0.33 Linux), klenikos (KlenikOS 15.2 FreeBSD), or
+      nixos (NixOS 25.11 Linux). wayangos, klenikos and nixos support direct public IPv6.
     - Public web access is shared IPv4 via https://<ipv4_web_hostname>/; IPv6 is
       one /128 per VM when ipv6_ready=true (WayangOS). Never promise arbitrary IPv4 ports.
     - SSH connects to ssh_host:ssh_port (usually ssh.microvm.dalang.io:22000+).

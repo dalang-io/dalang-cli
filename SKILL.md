@@ -686,11 +686,13 @@ dalang microvm delete <id|name> --yes           # destroy (settles billing, irre
 
 ## OS choice
 
-`dalang microvm order --os bleedos|wayangos|klenikos` (default `bleedos`).
+`dalang microvm order --os bleedos|wayangos|klenikos|nixos` (default `bleedos`).
 - `bleedos`: BloodyKernel v0.1.1; guest stack IPv4-only, `ipv6_ready=false`.
 - `wayangos`: WayangOS 1.0.33 (Linux 7.4.0, BusyBox, Dropbear); IPv4 and direct
   public IPv6, `ipv6_ready=true`.
 - `klenikos`: KlenikOS 15.2 (FreeBSD 15.2-RELEASE, OpenSSH); IPv4 and direct
   public IPv6, `ipv6_ready=true`.
+- `nixos`: NixOS 25.11 (Linux, systemd, OpenSSH); IPv4 and direct public IPv6,
+  `ipv6_ready=true`.
 `dalang microvm catalog` lists `os_options`; `get`/`list` JSON include `os` and
-`os_name`. MCP `microvm_order` accepts an `os` property with the same two values.
+`os_name`. MCP `microvm_order` accepts an `os` property with the same values.
